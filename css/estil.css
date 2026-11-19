@@ -1,0 +1,62 @@
+/* els meus estils, la base es bootstrap 5 */
+
+body {
+    background-color: #f5f7fa;
+}
+
+/* login */
+
+/* zona del logo, fons blanc perque el text del logo es blau fosc */
+.zona-logo {
+    background-color: #ffffff;
+    padding: 40px 20px;
+}
+
+.logo-login {
+    width: 100%;
+    max-width: 420px;
+}
+
+/* caixa del formulari */
+.formulari-login {
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 20px;
+}
+
+/* al mobil el logo es fa mes petit perque es vegi el formulari */
+@media (max-width: 767px) {
+    .zona-logo {
+        padding: 20px;
+    }
+
+    .logo-login {
+        max-width: 220px;
+    }
+}
+
+/* pagines privades */
+
+.barra-superior {
+    background-color: #ffffff;
+    border-bottom: 3px solid #4f8bea;
+    padding: 8px 0;
+}
+
+.logo-barra {
+    height: 40px;
+}
+
+/* les files de la taula es poden clicar */
+.fila-clicable {
+    cursor: pointer;
+}
+
+.fila-clicable:hover {
+    background-color: #e8f0fb;
+}
+
+/* camp de la nota */
+.camp-nota {
+    max-width: 120px;
+}
