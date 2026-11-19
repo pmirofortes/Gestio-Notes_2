@@ -68,10 +68,9 @@ CREATE TABLE notes (
     alumne_id INT NOT NULL,
     assignatura_id INT NOT NULL,
     nota DECIMAL(4,2) NOT NULL,
-    FOREIGN KEY (alumne_id) REFERENCES alumnes(id) ON DELETE CASCADE,
+    FOREIGN KEY (alumne_id) REFERENCES alumnes(id),
     FOREIGN KEY (assignatura_id) REFERENCES assignatures(id),
-    UNIQUE KEY alumne_assignatura (alumne_id, assignatura_id),
-    CHECK (nota >= 0 AND nota <= 10)
+    UNIQUE KEY alumne_assignatura (alumne_id, assignatura_id)
 ) ENGINE=InnoDB;
 
 -- dades d'exemple

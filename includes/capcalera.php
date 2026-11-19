@@ -33,6 +33,9 @@ $titol = $titol ?? "Gestio-Notes";
                 <strong><?php echo htmlspecialchars($_SESSION['nom']); ?></strong>
                 <span class="badge bg-light text-primary ms-1"><?php echo htmlspecialchars(ucfirst($_SESSION['rol'])); ?></span>
             </span>
+            <?php if ($_SESSION['rol'] === "admin") { ?>
+                <a href="usuaris.php" class="btn btn-outline-light btn-sm me-md-2 my-2 my-md-0">Usuaris</a>
+            <?php } ?>
             <a href="logout.php" class="btn btn-outline-light btn-sm">Tancar sessió</a>
         </div>
     </div>
