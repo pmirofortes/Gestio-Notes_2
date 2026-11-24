@@ -11,6 +11,7 @@ require_once "includes/dades_login.php";
     <title>Login - Gestio-Notes</title>
     <link rel="icon" type="image/png" href="img/logo-icona.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/estil.css">
 </head>
 <body>
@@ -23,6 +24,12 @@ require_once "includes/dades_login.php";
         <!-- logo: a l'esquerra a l'ordinador i a dalt al mobil -->
         <div class="col-12 col-md-6 zona-logo d-flex align-items-center justify-content-center">
             <img src="img/logo-complet.png" alt="Logo de l'IES ValleClaro" class="logo-login">
+            <!-- muntanyes del logo -->
+            <svg class="muntanyes" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
+                <path class="muntanya-verda" d="M0 90 C200 10 330 40 480 110 S700 60 800 30 V200 H0 Z"/>
+                <path class="muntanya-blava" d="M0 130 C180 80 300 110 430 150 S680 120 800 90 V200 H0 Z"/>
+                <path class="muntanya-marina" d="M0 165 C200 130 320 150 440 180 S690 160 800 135 V200 H0 Z"/>
+            </svg>
         </div>
 
         <!-- formulari: a la dreta a l'ordinador i a sota al mobil -->

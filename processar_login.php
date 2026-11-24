@@ -1,7 +1,7 @@
 <?php
 // comprova les dades del formulari de login.php
 
-session_start();
+require_once "includes/iniciar_sessio.php";
 require_once "config/database.php";
 require_once "includes/validacions.php";
 
@@ -12,8 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] !== "POST") {
 }
 
 // 1. agafem les dades del formulari
-$email = trim($_POST['email'] ?? "");
-$contrasenya = $_POST['contrasenya'] ?? "";
+$email = text($_POST, 'email');
+$contrasenya = isset($_POST['contrasenya']) && is_string($_POST['contrasenya']) ? $_POST['contrasenya'] : "";
 
 // 2. validem (camp buit, format, contrasenya...)
 $errors = validarLogin($email, $contrasenya);

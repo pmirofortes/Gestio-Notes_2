@@ -1,7 +1,7 @@
 <?php
 // tanca la sessio i et torna al login
 
-session_start();
+require_once "includes/iniciar_sessio.php";
 session_unset();
 session_destroy();
 
