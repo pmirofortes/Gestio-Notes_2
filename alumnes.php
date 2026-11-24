@@ -55,8 +55,6 @@ $classes = $pdo->query("SELECT id, nom FROM classes ORDER BY nom")->fetchAll();
 require_once "includes/capcalera.php";
 ?>
 
-<h1 class="h3 mb-3">Llistat d'alumnes</h1>
-
 <?php if ($missatge !== "") { ?>
     <div class="alert alert-success"><?php echo htmlspecialchars($missatge); ?></div>
 <?php } ?>
@@ -114,7 +112,7 @@ require_once "includes/capcalera.php";
         <tbody>
             <?php if (count($alumnes) === 0) { ?>
                 <tr>
-                    <td colspan="5" class="text-center text-muted">No s'ha trobat cap alumne.</td>
+                    <td colspan="6" class="text-center text-muted">No s'ha trobat cap alumne.</td>
                 </tr>
             <?php } ?>
 

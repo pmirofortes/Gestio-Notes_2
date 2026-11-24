@@ -7,6 +7,7 @@ Aplicación web en PHP y MySQL para gestionar las notas de los alumnos de un ins
 - **Inicio y cierre de sesión:** acceso con correo y contraseña, validados en el navegador y en el servidor. Las contraseñas se guardan cifradas con hash.
 - **Páginas protegidas:** sin iniciar sesión, la aplicación redirige al login. La cabecera muestra el nombre y el rol del usuario (administrador o profesor).
 - **Listado de alumnos:** muestra los apellidos, el nombre, el correo, el curso y la clase, con filtros por nombre o apellidos, curso y clase.
+- **CRUD de alumnos:** permite crear, editar y eliminar alumnos desde el listado. Valida los datos en el servidor y, al borrar, elimina primero sus notas en una transacción.
 - **Ficha del alumno:** muestra sus datos personales y académicos, y las asignaturas de su curso con sus notas.
 - **Gestión de notas:** desde la ficha se añaden, modifican o borran notas (dejar el campo vacío borra la nota).
   - Se aceptan valores de 0 a 10 con un máximo de 2 decimales, con coma o con punto.
