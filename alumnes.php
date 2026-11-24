@@ -1,57 +1,6 @@
 <?php
-// llistat d'alumnes amb filtres (nom, curs i classe)
-
-require_once "includes/sessio.php";
-require_once "config/database.php";
-
-$titol = "Llistat d'alumnes";
-
-// missatge que ve d'una altra pagina (per exemple "notes guardades")
-$missatge = "";
-if (isset($_SESSION['missatge'])) {
-    $missatge = $_SESSION['missatge'];
-    unset($_SESSION['missatge']);
-}
-
-// 1. agafem els filtres (si no n'hi ha queden buits)
-$filtreNom = isset($_GET['nom']) ? trim($_GET['nom']) : "";
-$filtreCurs = isset($_GET['curs']) ? $_GET['curs'] : "";
-$filtreClasse = isset($_GET['classe']) ? $_GET['classe'] : "";
-
-// 2. fem la consulta, cada filtre que s'ha omplert afegeix un and
-$sql = "SELECT a.id, a.nom, a.cognoms, a.email,
-               c.nom AS classe, cu.nom AS curs
-        FROM alumnes a
-        INNER JOIN classes c ON a.classe_id = c.id
-        INNER JOIN cursos cu ON c.curs_id = cu.id
-        WHERE 1 = 1";
-$parametres = [];
-
-if ($filtreNom !== "") {
-    $sql .= " AND (a.nom LIKE :nom OR a.cognoms LIKE :cognoms)";
-    $parametres['nom'] = "%" . $filtreNom . "%";
-    $parametres['cognoms'] = "%" . $filtreNom . "%";
-}
-if ($filtreCurs !== "") {
-    $sql .= " AND cu.id = :curs";
-    $parametres['curs'] = $filtreCurs;
-}
-if ($filtreClasse !== "") {
-    $sql .= " AND c.id = :classe";
-    $parametres['classe'] = $filtreClasse;
-}
-
-$sql .= " ORDER BY a.cognoms, a.nom";
-
-// 3. executem la consulta preparada (aixi no hi ha injeccio sql)
-$consulta = $pdo->prepare($sql);
-$consulta->execute($parametres);
-$alumnes = $consulta->fetchAll();
-
-// 4. dades per omplir els desplegables
-$cursos = $pdo->query("SELECT id, nom FROM cursos ORDER BY nom")->fetchAll();
-$classes = $pdo->query("SELECT id, nom FROM classes ORDER BY nom")->fetchAll();
-
+// pantalla del llistat d'alumnes
+require_once "includes/dades_alumnes.php";
 require_once "includes/capcalera.php";
 ?>
 
@@ -61,7 +10,9 @@ require_once "includes/capcalera.php";
     <div class="alert alert-success"><?php echo htmlspecialchars($missatge); ?></div>
 <?php } ?>
 
-<!-- filtres -->
+<!-- filtres
+     responsive: al mobil el nom i els botons ocupen tota la fila (col-12) i els desplegables mitja (col-6),
+     i a partir de 768px (col-md-*) queda tot en una sola fila: 4 + 3 + 3 + 2 = 12 columnes -->
 <form method="GET" action="alumnes.php" class="row g-2 mb-4">
     <div class="col-12 col-md-4">
         <input type="text" name="nom" class="form-control"
@@ -99,7 +50,7 @@ require_once "includes/capcalera.php";
     </div>
 </form>
 
-<!-- taula -->
+<!-- taula (table-responsive: si no hi cap al mobil fa scroll horitzontal nomes la taula) -->
 <div class="table-responsive">
     <table class="table table-hover bg-white">
         <thead class="table-light">
@@ -124,8 +75,8 @@ require_once "includes/capcalera.php";
                     <td><?php echo htmlspecialchars($alumne['cognoms']); ?></td>
                     <td><?php echo htmlspecialchars($alumne['nom']); ?></td>
                     <td><?php echo htmlspecialchars($alumne['email']); ?></td>
-                    <td><?php echo htmlspecialchars($alumne['curs']); ?></td>
-                    <td><?php echo htmlspecialchars($alumne['classe']); ?></td>
+                    <td><?php echo htmlspecialchars($alumne['cursos'] ?? "-"); ?></td>
+                    <td><?php echo htmlspecialchars($alumne['classes'] ?? "-"); ?></td>
                 </tr>
             <?php } ?>
         </tbody>

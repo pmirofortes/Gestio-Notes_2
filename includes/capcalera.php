@@ -17,6 +17,8 @@ $titol = $titol ?? "Gestio-Notes";
 </head>
 <body class="bg-light">
 
+<!-- responsive: navbar-expand-md mostra el menu obert a partir de 768px,
+     per sota queda plegat (collapse) i s'obre amb el boto hamburguesa (navbar-toggler) -->
 <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-4">
     <div class="container">
         <a class="navbar-brand" href="alumnes.php">Gestio-Notes</a>
@@ -33,6 +35,9 @@ $titol = $titol ?? "Gestio-Notes";
                 <strong><?php echo htmlspecialchars($_SESSION['nom']); ?></strong>
                 <span class="badge bg-light text-primary ms-1"><?php echo htmlspecialchars(ucfirst($_SESSION['rol'])); ?></span>
             </span>
+            <?php if ($_SESSION['rol'] === "admin") { ?>
+                <a href="usuaris.php" class="btn btn-outline-light btn-sm me-md-2 my-2 my-md-0">Usuaris</a>
+            <?php } ?>
             <a href="logout.php" class="btn btn-outline-light btn-sm">Tancar sessió</a>
         </div>
     </div>

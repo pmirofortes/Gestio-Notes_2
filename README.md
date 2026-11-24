@@ -6,13 +6,71 @@ Aplicación web en PHP y MySQL para gestionar las notas de los alumnos de un ins
 
 - **Inicio y cierre de sesión:** acceso con correo y contraseña, validados en el navegador y en el servidor. Las contraseñas se guardan cifradas con hash.
 - **Páginas protegidas:** sin iniciar sesión, la aplicación redirige al login. La cabecera muestra el nombre y el rol del usuario (administrador o profesor).
-- **Listado de alumnos:** muestra los apellidos, el nombre, el correo, el curso y la clase, con filtros por nombre o apellidos, curso y clase.
-- **Ficha del alumno:** muestra sus datos personales y académicos, y las asignaturas de su curso con sus notas.
-- **Gestión de notas:** desde la ficha se añaden, modifican o borran notas (dejar el campo vacío borra la nota).
+- **Listado de alumnos:** muestra los apellidos, el nombre, el correo, el curso y la clase, con filtros sumativos por nombre o apellidos, curso y clase.
+- **Ficha del alumno:** muestra sus datos personales y académicos, y las asignaturas en las que está matriculado con sus notas.
+- **Gestión de notas:** las notas se muestran como texto y el botón «Editar notes» las hace editables. Desde ahí se añaden, modifican o borran notas (dejar el campo vacío borra la nota).
   - Se aceptan valores de 0 a 10 con un máximo de 2 decimales, con coma o con punto.
-  - Solo se admiten asignaturas del curso del alumno.
-  - El guardado se hace en una transacción: si algo falla, no se guarda ningún cambio.
+  - Solo se admiten asignaturas en las que el alumno está matriculado.
+  - El guardado se hace en una transacción: si algo falla, se hace un rollback, no se guarda ningún cambio y se muestra un mensaje de error.
 - **Diseño adaptable:** la interfaz, hecha con Bootstrap, funciona en ordenador y en móvil.
+
+## Estructura del código
+
+El backend (sesión, consultas y validaciones) está separado del frontend (HTML).
+
+| Pantalla (frontend) | Backend |
+| --- | --- |
+| `login.php` | `includes/dades_login.php` prepara los errores y `processar_login.php` comprueba el login |
+| `alumnes.php` | `includes/dades_alumnes.php` |
+| `alumne.php` | `includes/dades_alumne.php` y `guardar_notes.php` |
+| `usuaris.php` | `includes/dades_usuaris.php` |
+
+## Base de datos
+
+El alumno no está ligado a una clase, sino a asignaturas:
+
+- `classe_assignatura` (n a n): qué asignaturas se imparten en cada clase. La clase aporta el curso y el año académico.
+- `matricules` (n a n): qué alumno cursa cada asignatura de una clase, con su nota. La nota es `NULL` mientras no se ha puesto.
+
+Así un alumno puede repetir una asignatura de primero mientras cursa otras de segundo. En los datos de ejemplo, Pol Ribas cursa 2n DAW A y repite Programació en 1r DAW A.
+
+Los roles (`rols`) son de los usuarios que inician sesión (`usuaris`). Los alumnos no tienen rol ni inician sesión.
+
+## Filtros sumativos
+
+Los filtros del listado se acumulan: cada campo rellenado añade un `AND` a la consulta, y los vacíos no se aplican. Ejemplos con los datos iniciales:
+
+| Filtros | Alumnos |
+| --- | --- |
+| Ninguno | 25 |
+| Curso «1r DAW» | 15 |
+| Clase «2n DAW A» | 7 |
+| Curso «1r DAW» y clase «2n DAW A» | 1 (Pol Ribas, que cursa asignaturas de ambos) |
+
+## Modificación de las notas
+
+1. `alumne.php` muestra las notas como texto. Con «Editar notes» se carga la misma página con `editar=1` y las notas pasan a un formulario.
+2. `guardar_notes.php` comprueba con un `if` que la petición llega por POST y que incluye el id de un alumno. Este `if` no recupera ninguna nota.
+3. Consulta las asignaturas en las que está matriculado el alumno, para rechazar notas de matrículas que no son suyas. Esta consulta tampoco recupera notas.
+4. Valida todas las notas recibidas. Si alguna no es correcta, no guarda nada y vuelve a la edición con los errores y con lo que se había escrito.
+5. Dentro de un `try/catch` y de una transacción, actualiza la nota de cada matrícula. Un campo vacío deja la nota a `NULL`, sin borrar la matrícula.
+6. Si todo va bien hace `commit`. Si falla algún cambio, hace `rollback` de todos y muestra que no se han podido guardar.
+
+## Diseño responsive
+
+Se usa la rejilla de 12 columnas de Bootstrap 5. El punto de corte es `md` (768px).
+
+| Clase | Dónde | Qué hace |
+| --- | --- | --- |
+| `container`, `container-fluid`, `row` | Todas las pantallas | Delimitan el contenido y agrupan las columnas en filas |
+| `col-12 col-md-6` | Login y ficha | Una columna en móvil, dos a partir de 768px |
+| `col-12 col-md-4`, `col-6 col-md-3`, `col-12 col-md-2` | Filtros | En móvil, nombre y botones ocupan toda la fila y los desplegables media. En escritorio, todo en una fila (4 + 3 + 3 + 2) |
+| `table-responsive` | Tablas | Si la tabla no cabe, el scroll horizontal afecta solo a la tabla |
+| `navbar-expand-md`, `navbar-toggler`, `collapse` | Cabecera | Menú abierto a partir de 768px y plegado con botón hamburguesa por debajo |
+| `d-flex`, `justify-content-*`, `align-items-center`, `flex-fill` | Login, filtros y cabeceras | Alinean y reparten los elementos |
+| `my-2 my-md-0`, `me-md-3` | Cabecera | Márgenes distintos en móvil y escritorio |
+
+En `css/estil.css`, la media query `max-width: 767px` reduce el logo y su espacio en el login para móviles.
 
 ## Roles del equipo
 
