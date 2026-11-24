@@ -17,6 +17,8 @@ $titol = $titol ?? "Gestio-Notes";
 </head>
 <body class="bg-light">
 
+<!-- responsive: navbar-expand-md mostra el menu obert a partir de 768px,
+     per sota queda plegat (collapse) i s'obre amb el boto hamburguesa (navbar-toggler) -->
 <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-4">
     <div class="container">
         <a class="navbar-brand" href="alumnes.php">Gestio-Notes</a>

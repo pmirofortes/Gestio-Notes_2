@@ -24,7 +24,9 @@ body {
     padding: 40px 20px;
 }
 
-/* al mobil el logo es fa mes petit perque es vegi el formulari */
+/* responsive: 767px es el limit just abans del punt de tall md (768px) de bootstrap,
+   el mateix que fan servir les classes col-md-*
+   al mobil el logo es fa mes petit perque es vegi el formulari */
 @media (max-width: 767px) {
     .zona-logo {
         padding: 20px;

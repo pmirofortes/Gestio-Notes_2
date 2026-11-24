@@ -1,23 +1,6 @@
 <?php
-require_once "includes/sessio.php";
-require_once "config/database.php";
-
-if ($_SESSION['rol'] !== "admin") {
-    header("Location: alumnes.php");
-    exit;
-}
-
-$titol = "Usuaris";
-
-$consulta = $pdo->prepare(
-    "SELECT u.id, u.nom, u.cognoms, u.email, r.nom AS rol
-     FROM usuaris u
-     INNER JOIN rols r ON u.rol_id = r.id
-     ORDER BY u.cognoms, u.nom"
-);
-$consulta->execute();
-$usuaris = $consulta->fetchAll();
-
+// pantalla del llistat d'usuaris
+require_once "includes/dades_usuaris.php";
 require_once "includes/capcalera.php";
 ?>
 

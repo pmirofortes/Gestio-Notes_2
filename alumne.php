@@ -1,55 +1,6 @@
 <?php
-// fitxa de l'alumne: les seves dades i el formulari de notes
-
-require_once "includes/sessio.php";
-require_once "config/database.php";
-
-$titol = "Fitxa de l'alumne";
-
-// 1. agafem l'id de la url i mirem que sigui un numero
-if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
-    header("Location: alumnes.php");
-    exit;
-}
-$alumneId = (int) $_GET['id'];
-
-// 2. dades de l'alumne
-$sql = "SELECT a.id, a.nom, a.cognoms, a.email, a.data_naixement,
-               c.nom AS classe, c.any_academic, cu.id AS curs_id, cu.nom AS curs,
-               e.nom AS etapa
-        FROM alumnes a
-        INNER JOIN classes c ON a.classe_id = c.id
-        INNER JOIN cursos cu ON c.curs_id = cu.id
-        INNER JOIN etapes e ON cu.etapa_id = e.id
-        WHERE a.id = :id";
-$consulta = $pdo->prepare($sql);
-$consulta->execute(['id' => $alumneId]);
-$alumne = $consulta->fetch();
-
-// si l'alumne no existeix tornem al llistat
-if (!$alumne) {
-    header("Location: alumnes.php");
-    exit;
-}
-
-// 3. assignatures del curs amb la seva nota (si en te)
-//    amb el left join surten totes, tinguin nota o no
-$sql = "SELECT asg.id, asg.nom, n.nota
-        FROM assignatures asg
-        LEFT JOIN notes n ON n.assignatura_id = asg.id AND n.alumne_id = :alumne
-        WHERE asg.curs_id = :curs
-        ORDER BY asg.nom";
-$consulta = $pdo->prepare($sql);
-$consulta->execute(['alumne' => $alumneId, 'curs' => $alumne['curs_id']]);
-$assignatures = $consulta->fetchAll();
-
-// 4. errors que ens pot enviar guardar_notes.php
-$errors = [];
-if (isset($_SESSION['errors_notes'])) {
-    $errors = $_SESSION['errors_notes'];
-    unset($_SESSION['errors_notes']);
-}
-
+// pantalla de la fitxa de l'alumne: les seves dades i les notes
+require_once "includes/dades_alumne.php";
 require_once "includes/capcalera.php";
 ?>
 
@@ -59,7 +10,8 @@ require_once "includes/capcalera.php";
     <?php echo htmlspecialchars($alumne['nom'] . " " . $alumne['cognoms']); ?>
 </h1>
 
-<!-- dades de l'alumne -->
+<!-- dades de l'alumne
+     responsive: una columna al mobil (col-12) i dues a partir de 768px (col-md-6) -->
 <div class="card mb-4">
     <div class="card-body">
         <div class="row">
@@ -68,17 +20,25 @@ require_once "includes/capcalera.php";
                 <p class="mb-1"><strong>Data de naixement:</strong> <?php echo date("d/m/Y", strtotime($alumne['data_naixement'])); ?></p>
             </div>
             <div class="col-12 col-md-6">
-                <p class="mb-1"><strong>Etapa:</strong> <?php echo htmlspecialchars($alumne['etapa']); ?></p>
-                <p class="mb-1"><strong>Curs:</strong> <?php echo htmlspecialchars($alumne['curs']); ?></p>
-                <p class="mb-1"><strong>Classe:</strong> <?php echo htmlspecialchars($alumne['classe']); ?> (<?php echo htmlspecialchars($alumne['any_academic']); ?>)</p>
+                <p class="mb-1"><strong>Classes:</strong></p>
+                <?php foreach ($classes as $classe) { ?>
+                    <p class="mb-1">
+                        <?php echo htmlspecialchars($classe['classe']); ?> (<?php echo htmlspecialchars($classe['any_academic']); ?>)
+                        <span class="text-muted"><?php echo htmlspecialchars($classe['curs'] . " · " . $classe['etapa']); ?></span>
+                    </p>
+                <?php } ?>
             </div>
         </div>
     </div>
 </div>
 
 <!-- notes -->
-<h2 class="h4">Notes</h2>
-<p class="text-muted">Introdueix una nota entre 0 i 10. Si deixes el camp buit, la nota s'esborra.</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Notes</h2>
+    <?php if (!$editar && count($matricules) > 0) { ?>
+        <a href="alumne.php?id=<?php echo $alumne['id']; ?>&amp;editar=1" class="btn btn-primary btn-sm">Editar notes</a>
+    <?php } ?>
+</div>
 
 <?php if (!empty($errors)) { ?>
     <div class="alert alert-danger">
@@ -88,35 +48,70 @@ require_once "includes/capcalera.php";
     </div>
 <?php } ?>
 
-<form method="POST" action="guardar_notes.php">
-    <input type="hidden" name="alumne_id" value="<?php echo $alumne['id']; ?>">
+<?php if (count($matricules) === 0) { ?>
+    <p class="text-muted">Aquest alumne no està matriculat a cap assignatura.</p>
+<?php } elseif ($editar) { ?>
 
+    <!-- mode edicio: formulari -->
+    <p class="text-muted">Introdueix una nota entre 0 i 10. Si deixes el camp buit, la nota s'esborra.</p>
+
+    <form method="POST" action="guardar_notes.php">
+        <input type="hidden" name="alumne_id" value="<?php echo $alumne['id']; ?>">
+
+        <div class="table-responsive">
+            <table class="table bg-white align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Assignatura</th>
+                        <th>Classe</th>
+                        <th>Nota</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($matricules as $matricula) { ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($matricula['assignatura']); ?></td>
+                            <td><?php echo htmlspecialchars($matricula['classe']); ?></td>
+                            <td>
+                                <input type="text" class="form-control camp-nota"
+                                       name="notes[<?php echo $matricula['id']; ?>]"
+                                       value="<?php echo htmlspecialchars($matricula['nota']); ?>"
+                                       placeholder="-">
+                            </td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Guardar notes</button>
+        <a href="alumne.php?id=<?php echo $alumne['id']; ?>" class="btn btn-outline-secondary">Cancel·lar</a>
+    </form>
+
+<?php } else { ?>
+
+    <!-- mode lectura: nomes text -->
     <div class="table-responsive">
         <table class="table bg-white align-middle">
             <thead class="table-light">
                 <tr>
                     <th>Assignatura</th>
+                    <th>Classe</th>
                     <th>Nota</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($assignatures as $assignatura) { ?>
+                <?php foreach ($matricules as $matricula) { ?>
                     <tr>
-                        <td><?php echo htmlspecialchars($assignatura['nom']); ?></td>
-                        <td>
-                            <input type="text" class="form-control camp-nota"
-                                   name="notes[<?php echo $assignatura['id']; ?>]"
-                                   value="<?php echo ($assignatura['nota'] !== null) ? rtrim(rtrim($assignatura['nota'], "0"), ".") : ""; ?>"
-                                   placeholder="-">
-                        </td>
+                        <td><?php echo htmlspecialchars($matricula['assignatura']); ?></td>
+                        <td><?php echo htmlspecialchars($matricula['classe']); ?></td>
+                        <td><?php echo ($matricula['nota'] !== "") ? htmlspecialchars($matricula['nota']) : "-"; ?></td>
                     </tr>
                 <?php } ?>
             </tbody>
         </table>
     </div>
 
-    <button type="submit" class="btn btn-primary">Guardar notes</button>
-    <a href="alumnes.php" class="btn btn-outline-secondary">Cancel·lar</a>
-</form>
+<?php } ?>
 
 <?php require_once "includes/peu.php"; ?>
