@@ -1,99 +1,92 @@
 <?php
 // guarda les notes que venen del formulari de alumne.php
-// per cada assignatura: si el camp es buit s'esborra la nota,
-// si te valor s'afegeix (o es modifica si ja n'hi havia)
+// cada nota es de una matricula: si el camp es buit la nota queda a null
+// (l'alumne continua matriculat), si te valor es modifica
 
 require_once "includes/sessio.php";
-require_once "config/database.php";
+require_once "includes/validacions.php";
 
-// 1. nomes acceptem el formulari enviat per post
+// 1. nomes acceptem el formulari enviat per post i amb l'id d'un alumne
+//    (aqui encara no es recupera cap nota, nomes es comprova que arribin les dades)
 if ($_SERVER['REQUEST_METHOD'] !== "POST" || !isset($_POST['alumne_id']) || !is_numeric($_POST['alumne_id'])) {
     header("Location: alumnes.php");
     exit;
 }
 $alumneId = (int) $_POST['alumne_id'];
-$notes = isset($_POST['notes']) && is_array($_POST['notes']) ? $_POST['notes'] : [];
+$notes = isset($_POST['notes']) && is_array($_POST['notes']) ? array_filter($_POST['notes'], "is_string") : [];
 
-// 2. mirem que l'alumne existeix i agafem el seu curs
-$consulta = $pdo->prepare("SELECT a.id, c.curs_id
-                           FROM alumnes a
-                           INNER JOIN classes c ON a.classe_id = c.id
-                           WHERE a.id = :id");
-$consulta->execute(['id' => $alumneId]);
-$alumne = $consulta->fetch();
+// 2. assignatures on esta matriculat l'alumne
+//    aixi ningu pot posar una nota d'una matricula que no es d'aquest alumne canviant el formulari
+$consulta = $pdo->prepare("SELECT m.id, asg.nom
+                           FROM matricules m
+                           INNER JOIN classe_assignatura ca ON m.classe_assignatura_id = ca.id
+                           INNER JOIN assignatures asg ON ca.assignatura_id = asg.id
+                           WHERE m.alumne_id = :alumne");
+$consulta->execute(['alumne' => $alumneId]);
+$matricules = [];
+foreach ($consulta->fetchAll() as $fila) {
+    $matricules[$fila['id']] = $fila['nom'];
+}
 
-if (!$alumne) {
+// si l'alumne no existeix o no esta matriculat de res tornem al llistat
+if (empty($matricules)) {
     header("Location: alumnes.php");
     exit;
 }
 
-// 3. assignatures que fa l'alumne (les del seu curs)
-//    aixi ningu pot posar una nota d'una assignatura que no li toca canviant el formulari
-$consulta = $pdo->prepare("SELECT id, nom FROM assignatures WHERE curs_id = :curs");
-$consulta->execute(['curs' => $alumne['curs_id']]);
-$assignatures = [];
-foreach ($consulta->fetchAll() as $fila) {
-    $assignatures[$fila['id']] = $fila['nom'];
-}
-
-// 4. validem totes les notes abans de guardar res
+// 3. validem totes les notes abans de guardar res
 $errors = [];
-$perGuardar = [];   // assignatura_id => nota
-$perEsborrar = [];  // assignatura_id
+$perGuardar = [];   // matricula_id => nota (null si s'ha d'esborrar)
 
-foreach ($notes as $assignaturaId => $valor) {
-    $assignaturaId = (int) $assignaturaId;
-
-    if (!isset($assignatures[$assignaturaId])) {
-        $errors[] = "Hi ha una assignatura que no és del curs de l'alumne.";
+foreach (array_keys($notes) as $matriculaId) {
+    if (!isset($matricules[$matriculaId])) {
+        $errors[] = "Hi ha una assignatura on l'alumne no està matriculat.";
         continue;
     }
 
-    $valor = trim(str_replace(",", ".", $valor));   // acceptem 7,5 i 7.5
+    $valor = str_replace(",", ".", text($notes, $matriculaId));   // acceptem 7,5 i 7.5
 
     if ($valor === "") {
-        $perEsborrar[] = $assignaturaId;
-    } elseif (!preg_match('/^\d{1,2}(\.\d{1,2})?$/', $valor) || (float) $valor > 10) {
-        $errors[] = $assignatures[$assignaturaId] . ": la nota ha de ser un número entre 0 i 10 (màxim 2 decimals).";
+        $perGuardar[$matriculaId] = null;
+    } elseif (!validarNota($valor)) {
+        $errors[] = $matricules[$matriculaId] . ": la nota ha de ser un número entre 0 i 10 (màxim 2 decimals).";
     } else {
-        $perGuardar[$assignaturaId] = $valor;
+        $perGuardar[$matriculaId] = $valor;
     }
 }
 
-// si hi ha errors no guardem res i tornem a la fitxa ensenyant-los
+// si hi ha errors no guardem res i tornem a l'edicio ensenyant-los
 if (!empty($errors)) {
     $_SESSION['errors_notes'] = $errors;
-    header("Location: alumne.php?id=" . $alumneId);
+    $_SESSION['notes_escrites'] = $notes;
+    header("Location: alumne.php?id=" . $alumneId . "&editar=1");
     exit;
 }
 
-// 5. guardem amb consultes preparades i dins d'una transaccio
+// 4. guardem amb una consulta preparada i dins d'una transaccio
 //    (o es guarda tot o no es guarda res)
 try {
     $pdo->beginTransaction();
 
-    // si ja hi ha nota la modifica gracies al unique (alumne_id, assignatura_id)
-    $inserir = $pdo->prepare("INSERT INTO notes (alumne_id, assignatura_id, nota)
-                              VALUES (:alumne, :assignatura, :nota)
-                              ON DUPLICATE KEY UPDATE nota = VALUES(nota)");
-    foreach ($perGuardar as $assignaturaId => $nota) {
-        $inserir->execute(['alumne' => $alumneId, 'assignatura' => $assignaturaId, 'nota' => $nota]);
-    }
-
-    $esborrar = $pdo->prepare("DELETE FROM notes WHERE alumne_id = :alumne AND assignatura_id = :assignatura");
-    foreach ($perEsborrar as $assignaturaId) {
-        $esborrar->execute(['alumne' => $alumneId, 'assignatura' => $assignaturaId]);
+    $actualitzar = $pdo->prepare("UPDATE matricules SET nota = :nota
+                                  WHERE id = :id AND alumne_id = :alumne");
+    foreach ($perGuardar as $matriculaId => $nota) {
+        $actualitzar->execute(['nota' => $nota, 'id' => $matriculaId, 'alumne' => $alumneId]);
     }
 
     $pdo->commit();
 } catch (PDOException $e) {
-    $pdo->rollBack();
-    $_SESSION['errors_notes'] = ["No s'han pogut guardar les notes. Torna-ho a provar."];
-    header("Location: alumne.php?id=" . $alumneId);
+    // alguna modificacio ha fallat: es desfan totes i s'avisa l'usuari
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    $_SESSION['errors_notes'] = ["No s'han pogut guardar les notes. No s'ha aplicat cap canvi, torna-ho a provar."];
+    $_SESSION['notes_escrites'] = $notes;
+    header("Location: alumne.php?id=" . $alumneId . "&editar=1");
     exit;
 }
 
-// 6. tot be: tornem al llistat amb un missatge
+// 5. tot be: tornem al llistat amb un missatge
 $_SESSION['missatge'] = "Notes guardades correctament.";
 header("Location: alumnes.php");
 exit;
