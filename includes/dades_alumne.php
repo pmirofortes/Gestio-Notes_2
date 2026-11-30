@@ -2,7 +2,6 @@
 // dades de la fitxa de l'alumne i de les seves matricules
 
 require_once __DIR__ . "/sessio.php";
-require_once __DIR__ . "/../config/database.php";
 
 $titol = "Fitxa de l'alumne";
 
@@ -42,11 +41,12 @@ $consulta = $pdo->prepare($sql);
 $consulta->execute(['alumne' => $alumneId]);
 $matricules = $consulta->fetchAll();
 
-// 4. classes de l'alumne sense repetir i notes preparades per mostrar (7.50 -> 7.5)
+// 4. classes de l'alumne sense repetir i notes preparades per mostrar (7.50 -> 7,5)
 $classes = [];
 foreach ($matricules as $i => $matricula) {
     $classes[$matricula['classe_id']] = $matricula;
-    $matricules[$i]['nota'] = ($matricula['nota'] !== null) ? rtrim(rtrim($matricula['nota'], "0"), ".") : "";
+    $matricules[$i]['suspesa'] = $matricula['nota'] !== null && $matricula['nota'] < 5;
+    $matricules[$i]['nota'] = ($matricula['nota'] !== null) ? str_replace(".", ",", rtrim(rtrim($matricula['nota'], "0"), ".")) : "";
 }
 
 // 5. mode edicio: nomes si s'ha premut el boto "Editar notes"

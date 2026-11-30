@@ -1,13 +1,7 @@
 <?php
 // dades del llistat d'usuaris (nomes per a administradors)
 
-require_once __DIR__ . "/sessio.php";
-require_once __DIR__ . "/../config/database.php";
-
-if ($_SESSION['rol'] !== "admin") {
-    header("Location: alumnes.php");
-    exit;
-}
+require_once __DIR__ . "/admin.php";
 
 $titol = "Usuaris";
 
