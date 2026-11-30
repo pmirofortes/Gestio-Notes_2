@@ -1,58 +1,7 @@
 <?php
-// pantalla de login: ensenya el formulari i comprova les dades
-
-session_start();
-require_once "config/database.php";
-require_once "includes/validacions.php";
-
-// si ja ha fet login va directe al llistat
-if (isset($_SESSION['usuari_id'])) {
-    header("Location: alumnes.php");
-    exit;
-}
-
-$errors = [];
-$errorLogin = "";
-$email = "";
-
-if ($_SERVER['REQUEST_METHOD'] === "POST") {
-
-    // 1. agafem les dades del formulari
-    $email = trim($_POST['email']);
-    $contrasenya = $_POST['contrasenya'];
-
-    // 2. validem (camp buit, format, contrasenya...)
-    $errors = validarLogin($email, $contrasenya);
-
-    // 3. si no hi ha errors mirem la base de dades
-    if (empty($errors)) {
-
-        // consulta preparada per evitar la injeccio sql
-        $sql = "SELECT u.id, u.nom, u.cognoms, u.contrasenya, r.nom AS rol
-                FROM usuaris u
-                INNER JOIN rols r ON u.rol_id = r.id
-                WHERE u.email = :email";
-        $consulta = $pdo->prepare($sql);
-        $consulta->execute(['email' => $email]);
-        $usuari = $consulta->fetch();
-
-        // 4. mirem que l'usuari existeix i que la contrasenya coincideix amb el hash
-        if ($usuari && password_verify($contrasenya, $usuari['contrasenya'])) {
-
-            // login be: guardem les dades a la sessio
-            session_regenerate_id(true);
-            $_SESSION['usuari_id'] = $usuari['id'];
-            $_SESSION['nom'] = $usuari['nom'] . " " . $usuari['cognoms'];
-            $_SESSION['rol'] = $usuari['rol'];
-
-            header("Location: alumnes.php");
-            exit;
-        } else {
-            // no diem si ha fallat el correu o la contrasenya, es mes segur
-            $errorLogin = "El correu o la contrasenya no són correctes.";
-        }
-    }
-}
+// pantalla de login (nomes mostra el formulari)
+// les dades es comproven a processar_login.php
+require_once "includes/dades_login.php";
 ?>
 <!DOCTYPE html>
 <html lang="ca">
@@ -62,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === "POST") {
     <title>Login - Gestio-Notes</title>
     <link rel="icon" type="image/png" href="img/logo-icona.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/estil.css">
 </head>
 <body>
@@ -69,14 +19,22 @@ if ($_SERVER['REQUEST_METHOD'] === "POST") {
 <div class="container-fluid">
     <div class="row min-vh-100">
 
+        <!-- responsive (graella de 12 columnes de bootstrap):
+             col-12 = ocupa tota l'amplada al mobil, col-md-6 = mitja pantalla a partir de 768px -->
         <!-- logo: a l'esquerra a l'ordinador i a dalt al mobil -->
         <div class="col-12 col-md-6 zona-logo d-flex align-items-center justify-content-center">
             <img src="img/logo-complet.png" alt="Logo de l'IES ValleClaro" class="logo-login">
+            <!-- muntanyes del logo -->
+            <svg class="muntanyes" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
+                <path class="muntanya-verda" d="M0 90 C200 10 330 40 480 110 S700 60 800 30 V200 H0 Z"/>
+                <path class="muntanya-blava" d="M0 130 C180 80 300 110 430 150 S680 120 800 90 V200 H0 Z"/>
+                <path class="muntanya-marina" d="M0 165 C200 130 320 150 440 180 S690 160 800 135 V200 H0 Z"/>
+            </svg>
         </div>
 
         <!-- formulari: a la dreta a l'ordinador i a sota al mobil -->
         <div class="col-12 col-md-6 d-flex align-items-center justify-content-center">
-            <form id="formLogin" method="POST" action="login.php" class="formulari-login" novalidate>
+            <form id="formLogin" method="POST" action="processar_login.php" class="formulari-login" novalidate>
 
                 <h1 class="h3 mb-4">Inicia sessió</h1>
 
