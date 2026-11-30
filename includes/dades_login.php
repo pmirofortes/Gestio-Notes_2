@@ -1,7 +1,7 @@
 <?php
 // prepara les dades que necessita la pantalla de login
 
-session_start();
+require_once __DIR__ . "/iniciar_sessio.php";
 
 // si ja ha fet login va directe al llistat
 if (isset($_SESSION['usuari_id'])) {

@@ -4,7 +4,7 @@
 // (l'alumne continua matriculat), si te valor es modifica
 
 require_once "includes/sessio.php";
-require_once "config/database.php";
+require_once "includes/validacions.php";
 
 // 1. nomes acceptem el formulari enviat per post i amb l'id d'un alumne
 //    (aqui encara no es recupera cap nota, nomes es comprova que arribin les dades)
@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] !== "POST" || !isset($_POST['alumne_id']) || !is_
     exit;
 }
 $alumneId = (int) $_POST['alumne_id'];
-$notes = isset($_POST['notes']) && is_array($_POST['notes']) ? $_POST['notes'] : [];
+$notes = isset($_POST['notes']) && is_array($_POST['notes']) ? array_filter($_POST['notes'], "is_string") : [];
 
 // 2. assignatures on esta matriculat l'alumne
 //    aixi ningu pot posar una nota d'una matricula que no es d'aquest alumne canviant el formulari
@@ -38,19 +38,17 @@ if (empty($matricules)) {
 $errors = [];
 $perGuardar = [];   // matricula_id => nota (null si s'ha d'esborrar)
 
-foreach ($notes as $matriculaId => $valor) {
-    $matriculaId = (int) $matriculaId;
-
+foreach (array_keys($notes) as $matriculaId) {
     if (!isset($matricules[$matriculaId])) {
         $errors[] = "Hi ha una assignatura on l'alumne no està matriculat.";
         continue;
     }
 
-    $valor = trim(str_replace(",", ".", $valor));   // acceptem 7,5 i 7.5
+    $valor = str_replace(",", ".", text($notes, $matriculaId));   // acceptem 7,5 i 7.5
 
     if ($valor === "") {
         $perGuardar[$matriculaId] = null;
-    } elseif (!preg_match('/^\d{1,2}(\.\d{1,2})?$/', $valor) || (float) $valor > 10) {
+    } elseif (!validarNota($valor)) {
         $errors[] = $matricules[$matriculaId] . ": la nota ha de ser un número entre 0 i 10 (màxim 2 decimals).";
     } else {
         $perGuardar[$matriculaId] = $valor;

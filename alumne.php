@@ -4,30 +4,39 @@ require_once "includes/dades_alumne.php";
 require_once "includes/capcalera.php";
 ?>
 
-<a href="alumnes.php" class="btn btn-outline-secondary btn-sm mb-3">&larr; Tornar al llistat</a>
+<a href="alumnes.php" class="enllac-tornar">&larr; Tornar al llistat</a>
 
-<h1 class="h3 mb-3">
-    <?php echo htmlspecialchars($alumne['nom'] . " " . $alumne['cognoms']); ?>
-</h1>
+<div class="titol-pagina">
+    <h1><?php echo htmlspecialchars($alumne['nom'] . " " . $alumne['cognoms']); ?></h1>
+    <?php if ($esAdmin) { ?>
+        <div class="accions">
+            <a href="formulari_alumne.php?id=<?php echo $alumne['id']; ?>" class="btn btn-outline-secondary">Editar dades i matèries</a>
+            <form method="POST" action="eliminar_alumne.php"
+                  data-confirmar="Vols eliminar <?php echo htmlspecialchars($alumne['nom'] . " " . $alumne['cognoms']); ?>? També s'esborraran les seves matrícules i notes."
+                  data-boto="Eliminar alumne">
+                <input type="hidden" name="id" value="<?php echo $alumne['id']; ?>">
+                <button type="submit" class="btn btn-outline-danger">Eliminar</button>
+            </form>
+        </div>
+    <?php } ?>
+</div>
 
 <!-- dades de l'alumne
      responsive: una columna al mobil (col-12) i dues a partir de 768px (col-md-6) -->
-<div class="card mb-4">
-    <div class="card-body">
-        <div class="row">
-            <div class="col-12 col-md-6">
-                <p class="mb-1"><strong>Correu:</strong> <?php echo htmlspecialchars($alumne['email']); ?></p>
-                <p class="mb-1"><strong>Data de naixement:</strong> <?php echo date("d/m/Y", strtotime($alumne['data_naixement'])); ?></p>
-            </div>
-            <div class="col-12 col-md-6">
-                <p class="mb-1"><strong>Classes:</strong></p>
-                <?php foreach ($classes as $classe) { ?>
-                    <p class="mb-1">
-                        <?php echo htmlspecialchars($classe['classe']); ?> (<?php echo htmlspecialchars($classe['any_academic']); ?>)
-                        <span class="text-muted"><?php echo htmlspecialchars($classe['curs'] . " · " . $classe['etapa']); ?></span>
-                    </p>
-                <?php } ?>
-            </div>
+<div class="dades-alumne">
+    <div class="row">
+        <div class="col-12 col-md-6">
+            <p class="mb-1"><strong>Correu:</strong> <?php echo htmlspecialchars($alumne['email']); ?></p>
+            <p class="mb-1"><strong>Data de naixement:</strong> <?php echo date("d/m/Y", strtotime($alumne['data_naixement'])); ?></p>
+        </div>
+        <div class="col-12 col-md-6">
+            <p class="mb-1"><strong>Classes:</strong></p>
+            <?php foreach ($classes as $classe) { ?>
+                <p class="mb-1">
+                    <?php echo htmlspecialchars($classe['classe']); ?> (<?php echo htmlspecialchars($classe['any_academic']); ?>)
+                    <span class="text-muted"><?php echo htmlspecialchars($classe['curs'] . " · " . $classe['etapa']); ?></span>
+                </p>
+            <?php } ?>
         </div>
     </div>
 </div>
@@ -55,16 +64,16 @@ require_once "includes/capcalera.php";
     <!-- mode edicio: formulari -->
     <p class="text-muted">Introdueix una nota entre 0 i 10. Si deixes el camp buit, la nota s'esborra.</p>
 
-    <form method="POST" action="guardar_notes.php">
+    <form method="POST" action="guardar_notes.php" class="formulari-validat" novalidate>
         <input type="hidden" name="alumne_id" value="<?php echo $alumne['id']; ?>">
 
         <div class="table-responsive">
-            <table class="table bg-white align-middle">
-                <thead class="table-light">
+            <table class="table align-middle">
+                <thead>
                     <tr>
                         <th>Assignatura</th>
                         <th>Classe</th>
-                        <th>Nota</th>
+                        <th class="text-end">Nota</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,10 +82,12 @@ require_once "includes/capcalera.php";
                             <td><?php echo htmlspecialchars($matricula['assignatura']); ?></td>
                             <td><?php echo htmlspecialchars($matricula['classe']); ?></td>
                             <td>
-                                <input type="text" class="form-control camp-nota"
+                                <input type="text" inputmode="decimal" class="form-control camp-nota"
+                                       aria-label="Nota de <?php echo htmlspecialchars($matricula['assignatura']); ?>"
                                        name="notes[<?php echo $matricula['id']; ?>]"
                                        value="<?php echo htmlspecialchars($matricula['nota']); ?>"
                                        placeholder="-">
+                                <div class="invalid-feedback text-end"></div>
                             </td>
                         </tr>
                     <?php } ?>
@@ -92,12 +103,12 @@ require_once "includes/capcalera.php";
 
     <!-- mode lectura: nomes text -->
     <div class="table-responsive">
-        <table class="table bg-white align-middle">
-            <thead class="table-light">
+        <table class="table align-middle">
+            <thead>
                 <tr>
                     <th>Assignatura</th>
                     <th>Classe</th>
-                    <th>Nota</th>
+                    <th class="text-end">Nota</th>
                 </tr>
             </thead>
             <tbody>
@@ -105,7 +116,7 @@ require_once "includes/capcalera.php";
                     <tr>
                         <td><?php echo htmlspecialchars($matricula['assignatura']); ?></td>
                         <td><?php echo htmlspecialchars($matricula['classe']); ?></td>
-                        <td><?php echo ($matricula['nota'] !== "") ? htmlspecialchars($matricula['nota']) : "-"; ?></td>
+                        <td class="nota <?php echo $matricula['suspesa'] ? "nota-suspesa" : ""; ?>"><?php echo ($matricula['nota'] !== "") ? htmlspecialchars($matricula['nota']) : "-"; ?></td>
                     </tr>
                 <?php } ?>
             </tbody>
