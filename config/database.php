@@ -1,10 +1,10 @@
 <?php
 // connexio a la base de dades amb pdo
 
-$servidor = "mysql";
+$servidor = "localhost";
 $base_dades = "gestio_notes";
-$usuari_bd = "daw";
-$contrasenya_bd = "DAW2026";   // a xampp esta buida per defecte
+$usuari_bd = "root";
+$contrasenya_bd = "";   // a wampp esta buida per defecte
 
 try {
     $pdo = new PDO(
